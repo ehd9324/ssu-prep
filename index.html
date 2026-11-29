@@ -711,6 +711,7 @@ window.__DATA__ = {"exams":[{"no":1,"name":"제1회","blocks":[{"label":"[1-2]",
   var CIRC = ['①', '②', '③', '④', '⑤'];
   var LET = ['A', 'B', 'C', 'D', 'E'];
   var FS_LABEL = ['', '보통', '크게', '아주 크게'];
+  function exPre() { return EXAM_N > 1 ? esc(EXAM.name) + ' ' : ''; }
 
   /* ---------------- utils ---------------- */
   function $(s, r) { return (r || document).querySelector(s); }
@@ -1076,7 +1077,7 @@ window.__DATA__ = {"exams":[{"no":1,"name":"제1회","blocks":[{"label":"[1-2]",
       '<div class="exam-intro">' +
       '<div class="card pad">' +
       '<div class="row"><span class="chip gold">PART 3</span><span class="chip">' + CFG.school + ' 동형</span><span class="chip">' + CFG.optN + '지선다</span></div>' +
-      '<h2 style="font-size:22px;margin:11px 0 5px">' + esc(EXAM.name) + ' 실전 모의고사 ' + CFG.total + '문항 · ' + CFG.minutes + '분</h2>' +
+      '<h2 style="font-size:22px;margin:11px 0 5px">' + exPre() + '실전 모의고사 ' + CFG.total + '문항 · ' + CFG.minutes + '분</h2>' +
       '<p class="muted" style="font-size:13.5px">' + esc(CFG.examBlurb) + '</p>' +
       '<div class="stat3">' +
       '<div><b>' + CFG.total + '</b><span>문항</span></div>' +
@@ -1434,7 +1435,7 @@ window.__DATA__ = {"exams":[{"no":1,"name":"제1회","blocks":[{"label":"[1-2]",
     host.innerHTML =
       examPickHTML() +
       '<div class="scorehero">' +
-      '<div class="lbl">' + esc(EXAM.name) + ' · ' + CFG.schoolEn + ' 동형 모의고사 결과</div>' +
+      '<div class="lbl">' + exPre() + CFG.schoolEn + ' 동형 모의고사 결과</div>' +
       '<div class="big"><b>' + (Math.round(r.score * 10) / 10) + '</b><span>/ 100점</span></div>' +
       '<div class="rowstat"><span>정답 <b>' + r.correctN + '</b></span><span>오답 <b>' + r.wrongN + '</b></span><span>미응답 <b>' + r.blankN + '</b></span><span>소요 <b>' + hhmm(r.elapsed) + '</b></span></div>' +
       '<div class="diag"><span class="dt ' + band.tone + '"></span>' + esc(band.name) + ' · ' + esc(band.verdict) + '</div>' +
