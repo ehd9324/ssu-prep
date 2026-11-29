@@ -567,6 +567,8 @@ table.tbl td:first-child,table.tbl th:first-child{white-space:nowrap}
   .pacebar{font-size:11.5px; padding:6px 9px; gap:5px}
   .pacebar .ps{display:none}
 }
+.examhead .pacebar{flex:1 1 100%; margin:0; padding:4px 10px; font-size:11.5px; border-radius:9px; order:9}
+.examhead .pacebtn{font-size:12px}
 
 </style>
 </head>
@@ -1180,6 +1182,7 @@ window.__DATA__ = {"exams":[{"no":1,"name":"제1회","blocks":[{"label":"[1-2]",
     if (exp < s.qFrom - 1) exp = s.qFrom - 1;
     return { i: i, s: s, exp: exp, min: min, left: Math.max(0, s.to - min), ans: answeredN(), n: p.length };
   }
+  function paceBarEl() { return paceOf() ? '<div class="pacebar" id="pacebar"></div>' : ''; }
   function paintPace() {
     var el = $('#pacebar'); if (!el) return;
     var st = paceState();
@@ -1386,8 +1389,8 @@ window.__DATA__ = {"exams":[{"no":1,"name":"제1회","blocks":[{"label":"[1-2]",
       '<button class="btn sm ghost" data-act="fs-cycle" title="글자 크기">가<i style="font-style:normal;font-size:10px">±</i></button>' +
       '<button class="btn sm" data-act="pause">⏸</button>' +
       '<button class="btn sm primary" data-act="submit">제출</button>' +
+      paceBarEl() +
       '</div>' +
-      '<div class="pacebar" id="pacebar"></div>' +
       '<div class="qstrip">' + chipsHTML(false) + '</div>' +
       '<div class="exambody ' + (two ? 'two' : '') + '">' +
       (two ? passageHTML(u) : '') +
