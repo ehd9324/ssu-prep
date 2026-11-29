@@ -1024,7 +1024,7 @@ window.__DATA__ = {"exams":[{"no":1,"name":"제1회","blocks":[{"label":"[1-2]",
         REAL_N ? (realDone / REAL_N) * 100 : 0, '기출 풀기', 'exam') : '') +
       tile('🔁', '통합 오답 복습장', wrongN ? wrongN + '문항 다시 풀기' : '응시하면 틀린 문항이 모입니다',
         wrongN ? 100 : 0, '복습장 열기', 'wrong') +
-      tile('⚡', '5문제 미니 드릴', drLast ? ('최근 ' + drLast.cat + ' ' + drLast.ok + '/' + drLast.n + ' · ' + drLast.min + '분') : '어법·어휘·독해 5문항 · 3~5분',
+      tile('⚡', '5문제 미니 드릴', drLast ? ('최근 ' + drLast.cat + ' ' + drLast.ok + '/' + drLast.n + ' · ' + drLast.min + '분') : '어법·어휘·독해 5문항 · 시간 선택',
         drLast ? (drLast.ok / drLast.n) * 100 : 0, '드릴 시작', 'drill') +
       tile('🗂', '어휘 ' + DATA.vocab.length + ' 플래시카드', known + '개 앎 · ' + unsure + '개 헷갈림 · ' + (DATA.vocab.length - seen) + '개 안 봄',
         (seen / DATA.vocab.length) * 100, '카드 열기', 'vocab') +
@@ -2280,7 +2280,7 @@ window.__DATA__ = {"exams":[{"no":1,"name":"제1회","blocks":[{"label":"[1-2]",
           return '<div class="progrow"><span class="l">' + esc(h.cat) + '</span>' + bar(h.ok / h.n * 100) +
             '<span class="r">' + h.ok + '/' + h.n + ' · ' + h.min + '분</span></div>';
         }).join('') + '</div>' : '') +
-      '<div class="note small" style="margin-top:12px"><span class="t">쓰는 법</span>시험 전 5분이 남으면 독해 5문항, 3분이 남으면 어법·어휘 5문항을 돌립니다. 시간이 끝나면 그때까지의 정답으로 결과가 나오고, 틀린 문항은 통합 오답 복습장에 그대로 남습니다.</div>';
+      '<div class="note small" style="margin-top:12px"><span class="t">쓰는 법</span>위에서 고른 제한 시간만큼 5문항을 풉니다(기본 10분). 시간이 지나면 그때까지의 정답으로 결과가 나오고, ‘무제한’은 시간을 재기만 하며 강제로 끝나지 않습니다. 틀린 문항은 통합 오답 복습장에 그대로 남습니다.</div>';
   }
 
   /* ---------------- backup ---------------- */
