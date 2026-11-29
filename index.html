@@ -918,7 +918,7 @@ window.__DATA__ = {"exams":[{"no":1,"name":"제1회","blocks":[{"label":"[1-2]",
       '</div>' +
       '<div class="tiny muted" style="margin-top:8px">다른 기기에서 그대로 복원할 수 있습니다. (오답·어휘 상태·O/X 기록 포함)</div>' +
       '</div>' +
-      '<div class="foot"><b>안내</b> — 이 앱의 ' + CFG.total + '문항은 ' + CFG.school + '의 공개 문제지에서 확인한 문항 수·배점·배치·발문 유형을 그대로 따라 새로 쓴 <b>동형 실전 모의고사</b>입니다. 실제 기출 원문이 아니며, ' + CFG.school + '는 정답을 공개하지 않으므로 ‘실제 기출 정답’이 아닙니다. 어휘·문법 카드와 유형·전략 탭의 시험 제원은 입학처 공개 자료를 근거로 했습니다.<br>외부 스크립트·CDN을 쓰지 않아 오프라인에서도 그대로 동작합니다.</div>';
+      '<div class="foot"><b>안내</b> — 이 앱의 ' + (EXAM_N > 1 ? CFG.total + '문항 × ' + EXAM_N + '회(' + (CFG.total * EXAM_N) + '문항)' : CFG.total + '문항') + '은 ' + CFG.school + '의 공개 문제지에서 확인한 문항 수·배점·배치·발문 유형을 그대로 따라 새로 쓴 <b>동형 실전 모의고사</b>입니다. 실제 기출 원문이 아니며, ' + CFG.school + '는 정답을 공개하지 않으므로 ‘실제 기출 정답’이 아닙니다. 어휘·문법 카드와 유형·전략 탭의 시험 제원은 입학처 공개 자료를 근거로 했습니다.<br>외부 스크립트·CDN을 쓰지 않아 오프라인에서도 그대로 동작합니다.</div>';
   }
   function gCountSent() { var n = 0; DATA.grammar.forEach(function (g) { n += g[2].length; }); return n; }
 
@@ -986,7 +986,7 @@ window.__DATA__ = {"exams":[{"no":1,"name":"제1회","blocks":[{"label":"[1-2]",
     return '<div class="card pad" style="margin-top:12px">' +
       '<div class="row wrapf"><h3 style="font-size:15px">회차별 점수 추이</h3><span class="spacer"></span><span class="chip">' + EXAM_N + '회분</span></div>' +
       '<div class="tiny muted" style="margin:2px 0 9px">점수와 등급, 파트별 정답률 변화를 회차끼리 비교합니다. 회차를 누르면 그 회차로 이동합니다.</div>' +
-      head + rows + '</div></div>' + foot;
+      head + rows + '</div>' + foot + '</div>';
   }
   function tile(ic, title, line, pct, cta, tab) {
     return '<button class="tile" data-goto="' + tab + '">' +
