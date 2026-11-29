@@ -849,7 +849,7 @@ window.__DATA__ = {"blocks":[{"label":"[1-2]","instr":"Choose the one that is gr
   var host = null;
   var tickId = null, warn5 = false, warn1 = false, unitEnter = 0;
 
-  function examElapsed() { return CFG.minutes * 60000 - S.exam.remaining; }
+  function examElapsed() { return Math.max(0, Math.min(CFG.minutes * 60000, CFG.minutes * 60000 - S.exam.remaining)); }
   function answeredN() { return Object.keys(S.exam.answers).length; }
 
   function startExam() {
