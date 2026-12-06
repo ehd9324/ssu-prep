@@ -784,6 +784,21 @@ html[data-theme="dark"] .whylist li.isok .b{color:#0f1712}
 .wkset .rt{margin-left:auto; font-size:12px; font-weight:800; color:var(--accent-text); white-space:nowrap}
 .wkbar{display:block; height:8px; border-radius:99px; background:var(--bar-bg); overflow:hidden}
 .wkbar>i{display:block; height:100%; border-radius:99px; background:linear-gradient(90deg,#e59247,var(--bad))}
+.wk-lbl{display:none}
+@media (max-width:560px){
+  .stg .wk-tbl thead{display:none}
+  .stg .wk-tbl, .stg .wk-tbl tbody{display:block}
+  .stg .wk-tbl tr{display:block; position:relative; padding:9px 0; border-bottom:1px solid var(--line2)}
+  .stg .wk-tbl tr:last-child{border-bottom:0}
+  .stg .wk-tbl td, .stg .wk-tbl td.num{display:inline; border:0; padding:0; font-size:12.5px; color:var(--muted); text-align:left; white-space:normal}
+  .stg .wk-tbl td:first-child{display:block; font-size:13.5px; font-weight:800; color:var(--ink); margin-bottom:2px; white-space:normal}
+  .stg .wk-tbl td[data-last]{display:block; margin-top:3px; white-space:nowrap; font-weight:800}
+  .stg .wk-tbl td .bar{display:inline-block; width:46px; height:5px; margin:0 0 0 4px; vertical-align:middle}
+  .stg .wk-tbl .wk-lbl{display:inline}
+  .stg .wk-tbl .wk-lbl.sep:before{content:" · "}
+  .stg .wk-tbl .wk-hint{display:none}
+  .stg .wk-tbl tr.sum td{color:var(--ink)}
+}
 </style>
 </head>
 <body>
@@ -1494,16 +1509,16 @@ window.__DATA__ = {"exams":[{"no":1,"name":"제1회","blocks":[{"label":"[1-2]",
     h += '<p class="lead">독해 ' + readC + '/' + readN + '문항. 발문(stem)을 기준으로 유형을 자동 분류했고, 배점은 그 문항의 실제 배점 합계입니다.</p>';
 
     h += '<h4>① 독해 세부 유형별 정답률 · 손실 배점</h4>';
-    h += '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>유형</th><th class="c">맞은 문항</th><th class="c">정답률</th><th class="c">획득 / 배점</th><th class="c">손실</th></tr></thead><tbody>';
+    h += '<div class="tbl-wrap"><table class="tbl wk-tbl"><thead><tr><th>유형</th><th class="c">맞은 문항</th><th class="c">정답률</th><th class="c">획득 / 배점</th><th class="c">손실</th></tr></thead><tbody>';
     WK_TYPES.forEach(function (t) {
       var v = A.types[t.key], p = wkPct(v.c, v.n);
-      h += '<tr><td>' + esc(t.label) + '<div class="tiny muted">' + esc(t.hint) + '</div></td>' +
-        '<td class="num">' + (v.n ? v.c + ' / ' + v.n : '—') + '</td>' +
-        '<td class="num">' + (v.n ? p + '%' : '기록 없음') + (v.n ? '<div class="bar" style="margin-top:4px"><i style="width:' + p + '%"></i></div>' : '') + '</td>' +
-        '<td class="num">' + (v.n ? wk1(v.got) + ' / ' + wk1(v.max) : '—') + '</td>' +
-        '<td class="num" style="font-weight:800;color:' + (v.lost > 0 ? 'var(--bad)' : 'var(--ok)') + '">' + (v.n ? (v.lost > 0 ? '−' + wk1(v.lost) : '0') : '—') + '</td></tr>';
+      h += '<tr><td>' + esc(t.label) + '<div class="tiny muted wk-hint">' + esc(t.hint) + '</div></td>' +
+        '<td class="num"><span class="wk-lbl">맞은 </span>' + (v.n ? v.c + ' / ' + v.n : '—') + '</td>' +
+        '<td class="num"><span class="wk-lbl sep">정답률 </span>' + (v.n ? p + '%' : '기록 없음') + (v.n ? '<div class="bar" style="margin-top:4px"><i style="width:' + p + '%"></i></div>' : '') + '</td>' +
+        '<td class="num"><span class="wk-lbl sep">획득 </span>' + (v.n ? wk1(v.got) + ' / ' + wk1(v.max) : '—') + '</td>' +
+        '<td class="num" data-last="1" style="font-weight:800;color:' + (v.lost > 0 ? 'var(--bad)' : 'var(--ok)') + '"><span class="wk-lbl">손실 </span>' + (v.n ? (v.lost > 0 ? '−' + wk1(v.lost) : '0') : '—') + '</td></tr>';
     });
-    h += '<tr class="sum"><td>독해 합계</td><td class="num">' + readC + ' / ' + readN + '</td><td class="num">' + wkPct(readC, readN) + '%</td><td class="num">—</td><td class="num">−' + wk1(WK_TYPES.reduce(function (s, t) { return s + A.types[t.key].lost; }, 0)) + '</td></tr>';
+    h += '<tr class="sum"><td>독해 합계</td><td class="num"><span class="wk-lbl">맞은 </span>' + readC + ' / ' + readN + '</td><td class="num"><span class="wk-lbl sep">정답률 </span>' + wkPct(readC, readN) + '%</td><td class="num"><span class="wk-lbl sep">획득 </span>—</td><td class="num" data-last="1"><span class="wk-lbl">손실 </span>−' + wk1(WK_TYPES.reduce(function (s, t) { return s + A.types[t.key].lost; }, 0)) + '</td></tr>';
     h += '</tbody></table></div>';
 
     var lostTypes = WK_TYPES.map(function (t) { return { label: t.label, lost: A.types[t.key].lost, n: A.types[t.key].n }; })
@@ -1516,14 +1531,14 @@ window.__DATA__ = {"exams":[{"no":1,"name":"제1회","blocks":[{"label":"[1-2]",
 
     /* 2. 배점 구간별 누수 */
     h += '<h4>② 배점 구간별 누수 — 고배점에서 얼마나 새는가</h4>';
-    h += '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>구간</th><th class="c">맞은 문항</th><th class="c">획득 / 배점</th><th class="c">손실</th><th class="c">손실 막대</th></tr></thead><tbody>';
+    h += '<div class="tbl-wrap"><table class="tbl wk-tbl"><thead><tr><th>구간</th><th class="c">맞은 문항</th><th class="c">획득 / 배점</th><th class="c">손실</th><th class="c">손실 막대</th></tr></thead><tbody>';
     var worstBand = null;
     WK_BANDS.forEach(function (k) {
       var v = A.bands[k]; if (!v.n) return;
       if (!worstBand || v.lost > A.bands[worstBand].lost) worstBand = k;
-      h += '<tr><td>' + esc(k) + '</td><td class="num">' + v.c + ' / ' + v.n + '</td><td class="num">' + wk1(v.got) + ' / ' + wk1(v.max) + '</td>' +
-        '<td class="num" style="font-weight:800;color:' + (v.lost > 0 ? 'var(--bad)' : 'var(--ok)') + '">' + (v.lost > 0 ? '−' + wk1(v.lost) : '0') + '</td>' +
-        '<td><div class="bar"><i style="width:' + (v.max ? Math.round(v.lost / v.max * 100) : 0) + '%;background:linear-gradient(90deg,#e59247,var(--bad))"></i></div></td></tr>';
+      h += '<tr><td>' + esc(k) + '</td><td class="num"><span class="wk-lbl">맞은 </span>' + v.c + ' / ' + v.n + '</td><td class="num"><span class="wk-lbl sep">획득 </span>' + wk1(v.got) + ' / ' + wk1(v.max) + '</td>' +
+        '<td class="num" data-last="1" style="font-weight:800;color:' + (v.lost > 0 ? 'var(--bad)' : 'var(--ok)') + '"><span class="wk-lbl">손실 </span>' + (v.lost > 0 ? '−' + wk1(v.lost) : '0') + '</td>' +
+        '<td><span class="wk-lbl">손실률 </span><div class="bar"><i style="width:' + (v.max ? Math.round(v.lost / v.max * 100) : 0) + '%;background:linear-gradient(90deg,#e59247,var(--bad))"></i></div></td></tr>';
     });
     h += '</tbody></table></div>';
     if (worstBand) {
@@ -1556,10 +1571,10 @@ window.__DATA__ = {"exams":[{"no":1,"name":"제1회","blocks":[{"label":"[1-2]",
       } else {
         h += '<div class="note small" style="margin-bottom:8px"><span class="t">4분을 넘겨 붙잡고 틀린 지문은 없습니다</span>가장 오래 머문 지문은 ' + esc(A.times[0].exName) + ' ' + esc(A.times[0].label) + ' (' + mmss(A.times[0].ms) + ')입니다. 시간 배분은 안정적이니 정답률 쪽을 보세요.</div>';
       }
-      h += '<div class="tbl-wrap"><table class="tbl"><thead><tr><th>회차 · 지문</th><th class="c">소요</th><th class="c">문항당</th><th class="c">오답</th><th class="c">손실</th></tr></thead><tbody>';
+      h += '<div class="tbl-wrap"><table class="tbl wk-tbl"><thead><tr><th>회차 · 지문</th><th class="c">소요</th><th class="c">문항당</th><th class="c">오답</th><th class="c">손실</th></tr></thead><tbody>';
       A.times.slice(0, 8).forEach(function (t) {
         var slow = (t.ms >= 240000 && t.w > 0) ? ' <span class="chip bad" style="padding:1px 6px;font-size:10.5px">4분+</span>' : '';
-        h += '<tr><td>' + esc(t.exName) + ' ' + esc(t.label) + slow + '</td><td class="num">' + mmss(t.ms) + '</td><td class="num">' + Math.round(t.per / 1000) + '초</td><td class="num">' + t.w + ' / ' + t.n + '</td><td class="num">' + (t.lost > 0 ? '−' + wk1(t.lost) : '0') + '</td></tr>';
+        h += '<tr><td>' + esc(t.exName) + ' ' + esc(t.label) + slow + '</td><td class="num"><span class="wk-lbl">소요 </span>' + mmss(t.ms) + '</td><td class="num"><span class="wk-lbl sep">문항당 </span>' + Math.round(t.per / 1000) + '초</td><td class="num"><span class="wk-lbl sep">오답 </span>' + t.w + ' / ' + t.n + '</td><td class="num" data-last="1"><span class="wk-lbl">손실 </span>' + (t.lost > 0 ? '−' + wk1(t.lost) : '0') + '</td></tr>';
       });
       h += '</tbody></table></div>';
       h += '<p class="tiny muted" style="margin-top:6px">소요시간 상위 ' + Math.min(8, A.times.length) + '곳입니다. 목표는 문항당 ' + CFG.secPerQ + '초이고, 소요시간은 응시 중 지문 화면에 머문 시간으로 기록된 회차만 나옵니다.</p>';
