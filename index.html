@@ -1239,7 +1239,8 @@ window.__DATA__ = {"exams":[{"no":1,"name":"제1회","blocks":[{"label":"[1-2]",
     var sumLine = MOCKS.map(function (e) {
       var s = S.exams[String(e.no)] || examDefault();
       return e.name + ' ' + (s.result ? (Math.round(s.result.score * 10) / 10) + '점'
-        : s.status === 'running' ? '진행 중' : s.status === 'paused' ? '일시정지' : '미응시');
+        : s.status === 'running' ? (s.remaining < 0 ? '초과 ' + overText(s.remaining) : '진행 중')
+          : s.status === 'paused' ? (s.remaining < 0 ? '초과 ' + overText(s.remaining) : '일시정지') : '미응시');
     }).join(' · ');
     var doneN = MOCKS.filter(function (e) { var s = S.exams[String(e.no)]; return s && s.result; }).length;
     var realDone = 0, realSum = 0;
@@ -1317,8 +1318,8 @@ window.__DATA__ = {"exams":[{"no":1,"name":"제1회","blocks":[{"label":"[1-2]",
   function pkBtn(e) {
     var s = S.exams[String(e.no)] || examDefault(), sub;
     if (s.result) sub = (Math.round(s.result.score * 10) / 10) + '점';
-    else if (s.status === 'running') sub = '진행 중';
-    else if (s.status === 'paused') sub = '일시정지';
+    else if (s.status === 'running') sub = s.remaining < 0 ? '초과 ' + overText(s.remaining) : '진행 중';
+    else if (s.status === 'paused') sub = s.remaining < 0 ? '⏸ ' + '초과 ' + overText(s.remaining) : '일시정지';
     else sub = '미응시';
     return '<button class="pk' + (e.no === S.examNo ? ' on' : '') + (s.result ? ' done' : '') + (e.real ? ' real' : '') +
       '" data-act="pick-exam" data-no="' + e.no + '" data-open="1">' +
