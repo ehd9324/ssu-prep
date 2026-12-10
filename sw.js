@@ -1,4 +1,4 @@
-const CACHE='ssu-prep-y2027a7';
+const CACHE='ssu-prep-y2027a8';
 const ASSETS=['./','./index.html','./manifest.json','./icons/icon-192.png','./icons/icon-512.png','./icons/icon-180.png'];
 /* install: 새 버전 파일을 HTTP 캐시가 아니라 네트워크에서 바로 받아 둔다 */
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS.map(u=>new Request(u,{cache:'reload'})))));});
