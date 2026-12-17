@@ -1222,6 +1222,7 @@ window.__DATA__ = {"exams":[{"no":1,"name":"제1회","blocks":[{"label":"[1-2]",
      · 덮어쓰기 전 가장 풍부한 이전 기록을 백업 키(KEY+'.bak')에 보관해, 본 기록이 깨지면 복구합니다.
      · 저장 공간이 부족하면 필기(ink)부터 비우고 기록 저장을 우선합니다. */
   var BAK_KEY = KEY + '.bak';
+  var ARCH_KEY = KEY + '.archive';
   var saveFailed = false, allowEmptySave = false, recoveredBackup = false;
   function richnessOf(raw) {
     try {
@@ -1239,6 +1240,137 @@ window.__DATA__ = {"exams":[{"no":1,"name":"제1회","blocks":[{"label":"[1-2]",
       if (o.drill && o.drill.hist) n += o.drill.hist.length;
       return n;
     } catch (e) { return -1; }
+  }
+  /* ---- 다시 풀기/복구 (2026-12-17 국민 기록 소실 결함의 숭실 적용) ----
+     · 답안/결과가 있는 회차를 다시 시작하면 상태(idle 포함)와 무관하게 항상 확인창을 띄우고,
+       확인 후 시작하면 이전 기록을 archive/bak에 보관한 뒤 새 응시에 redoAt을 표시합니다.
+     · 로드 시 본 기록·백업·아카이브 중 회차별로 가장 풍부한 기록을 사용합니다. 본 기록이
+       빈 기록으로 덮여도(정상 JSON이어도) 완료 기록이 자동 복구됩니다.
+       단, 명시적 redo(redoAt)·전체 초기화(clearedAt)·백업 불러오기(intentionalAt)·
+       O/X 초기화(grammarClearedAt)는 존중해 옛 기록을 되살리지 않습니다. */
+  function examRich(e) {
+    if (!e || typeof e !== 'object') return -1;
+    var n = Object.keys(e.answers || {}).length;
+    if (e.status === 'done') n += 100;
+    if (e.result) n += 100;
+    return n;
+  }
+  function examHasRecord(e) {
+    return !!e && (Object.keys(e.answers || {}).length > 0 || !!e.result ||
+      e.status === 'done' || e.status === 'running' || e.status === 'paused');
+  }
+  function parseStateRaw(raw) {
+    try {
+      var o = raw ? JSON.parse(raw) : null;
+      return (o && typeof o === 'object' && !Array.isArray(o)) ? o : null;
+    } catch (e) { return null; }
+  }
+  function sectionRich(o, k) {
+    if (!o) return -1;
+    if (k === 'vocab') return (o.vocab && o.vocab.status) ? Object.keys(o.vocab.status).length : -1;
+    if (k === 'grammar') return (o.grammar && o.grammar.res) ? Object.keys(o.grammar.res).length : -1;
+    if (k === 'drill') return (o.drill && o.drill.hist) ? o.drill.hist.length : -1;
+    return -1;
+  }
+  /* 초기화/불러오기 이전에 보관된 기록은 자동 복구 후보에서 제외합니다(복원 버튼으로는 가능). */
+  function candAllowed(mainO, candO) {
+    if (!candO) return false;
+    var cleared = mainO && (mainO.clearedAt || mainO.intentionalAt);
+    if (cleared && (candO.archivedAt || 0) <= cleared) return false;
+    return true;
+  }
+  function richestState(mainRaw, bakRaw, arcRaw) {
+    var mainO = parseStateRaw(mainRaw), bakO = parseStateRaw(bakRaw), arcO = parseStateRaw(arcRaw);
+    var cands = [];
+    if (mainO) cands.push(mainO);
+    if (candAllowed(mainO, arcO)) cands.push(arcO);
+    if (candAllowed(mainO, bakO)) cands.push(bakO);
+    if (!cands.length) return null;
+    var baseO = mainO || cands.slice().sort(function (a, b) { return richnessOf(b) - richnessOf(a); })[0];
+    var out = JSON.parse(JSON.stringify(baseO));
+    var changed = false;
+    out.exams = out.exams || {};
+    EXAMS.forEach(function (e) {
+      var k = String(e.no);
+      var cur = (mainO && mainO.exams && mainO.exams[k]) || null;
+      if (cur && cur.redoAt) { out.exams[k] = cur; return; } /* 명시적 redo 응시 존중 */
+      var best = null, bestRich = -2;
+      cands.forEach(function (c) {
+        var ce = c.exams && c.exams[k];
+        if (!ce) return;
+        var r = examRich(ce);
+        if (r > bestRich) { bestRich = r; best = ce; }
+      });
+      if (best) {
+        if (bestRich > examRich(out.exams[k])) changed = true;
+        out.exams[k] = best;
+      }
+    });
+    ['vocab', 'grammar', 'drill'].forEach(function (k) {
+      var list = cands;
+      if (k === 'grammar' && mainO && mainO.grammarClearedAt) {
+        list = cands.filter(function (c) {
+          return c === mainO || (c.archivedAt || 0) > mainO.grammarClearedAt;
+        });
+      }
+      var best = null, bestRich = -2;
+      list.forEach(function (c) {
+        var r = sectionRich(c, k);
+        if (r > bestRich) { bestRich = r; best = c; }
+      });
+      if (best && best[k]) {
+        if (bestRich > sectionRich(out, k)) changed = true;
+        out[k] = best[k];
+      }
+    });
+    if (!mainO && richnessOf(out) > 0) changed = true;
+    return { state: out, recovered: changed };
+  }
+  /* 현재 기록을 archive/bak에 보관합니다. 기존 아카이브와 회차별·영역별로
+     가장 풍부한 쪽을 합쳐, 한 회차를 다시 풀어도 다른 회차 보관 기록이 사라지지 않습니다. */
+  function archiveCurrent() {
+    try {
+      var cur = snapObj();
+      if (richnessOf(cur) <= 0) return false;
+      var existing = parseStateRaw(localStorage.getItem(ARCH_KEY));
+      var merged = JSON.parse(JSON.stringify(cur));
+      merged.exams = merged.exams || {};
+      if (existing && candAllowed(cur, existing)) {
+        EXAMS.forEach(function (e) {
+          var k = String(e.no);
+          var ee = existing.exams && existing.exams[k];
+          if (ee && examRich(ee) > examRich(merged.exams[k])) merged.exams[k] = ee;
+        });
+        ['vocab', 'grammar', 'drill'].forEach(function (k) {
+          if (k === 'grammar' && cur.grammarClearedAt && (existing.archivedAt || 0) <= cur.grammarClearedAt) return;
+          if (existing[k] && sectionRich(existing, k) > sectionRich(merged, k)) merged[k] = existing[k];
+        });
+      }
+      merged.archivedAt = Date.now();
+      var raw = JSON.stringify(merged);
+      localStorage.setItem(ARCH_KEY, raw);
+      var bak = null;
+      try { bak = localStorage.getItem(BAK_KEY); } catch (e) { }
+      if (richnessOf(raw) >= richnessOf(bak)) localStorage.setItem(BAK_KEY, raw);
+      return true;
+    } catch (e) { return false; }
+  }
+  function archivedExamCandidate() {
+    var best = null, bestRich = examRich(S.exam);
+    [ARCH_KEY, BAK_KEY].forEach(function (key) {
+      var o = null;
+      try { o = parseStateRaw(localStorage.getItem(key)); } catch (e) { }
+      var ce = o && o.exams && o.exams[String(S.examNo)];
+      if (ce && examRich(ce) > bestRich) { bestRich = examRich(ce); best = ce; }
+    });
+    return best;
+  }
+  function restoreArchiveHTML() {
+    try {
+      if (!archivedExamCandidate()) return '';
+      return '<div class="note" style="margin-top:12px">보관된 이전 기록이 있어요 (' + esc(EXAM.name) +
+        '). <button class="btn sm" data-act="restore-archive">이전 기록 복원</button></div>';
+    } catch (e) { return ''; }
   }
   function saveWarn(msg) {
     saveFailed = true;
@@ -1319,7 +1451,7 @@ window.__DATA__ = {"exams":[{"no":1,"name":"제1회","blocks":[{"label":"[1-2]",
   function examDefault() {
     return {
       status: 'idle', answers: {}, flags: {}, remaining: CFG.minutes * 60000, endAt: null,
-      unit: 0, unitTimes: {}, startedAt: null, submittedAt: null, result: null, filter: 'all'
+      unit: 0, unitTimes: {}, startedAt: null, submittedAt: null, result: null, filter: 'all', redoAt: null
     };
   }
   function defState() {
@@ -1331,7 +1463,8 @@ window.__DATA__ = {"exams":[{"no":1,"name":"제1회","blocks":[{"label":"[1-2]",
       grammar: { res: {}, q: '' },
       wrong: { cat: 'all', ex: 0 },
       drill: { hist: [], secs: 600 },
-      ui: { tab: 'home', fsIdx: 1 }
+      ui: { tab: 'home', fsIdx: 1 },
+      clearedAt: null, intentionalAt: null, grammarClearedAt: null, archivedAt: null
     };
   }
   function plain(v) { return v && typeof v === 'object' && !Array.isArray(v); }
@@ -1360,19 +1493,13 @@ window.__DATA__ = {"exams":[{"no":1,"name":"제1회","blocks":[{"label":"[1-2]",
     return merged;
   }
   function loadState() {
-    var raw = read();
-    var bak = null;
+    var raw = read(), bak = null, arc = null;
     try { bak = localStorage.getItem(BAK_KEY); } catch (e) { }
-    if (raw) {
-      try { return adoptState(JSON.parse(raw)); } catch (e) {
-        if (bak && richnessOf(bak) > 0) {
-          try { var st = adoptState(JSON.parse(bak)); recoveredBackup = true; return st; } catch (e2) { }
-        }
-        return adoptState({});
-      }
-    }
-    if (bak && richnessOf(bak) > 0) {
-      try { var st2 = adoptState(JSON.parse(bak)); recoveredBackup = true; return st2; } catch (e) { }
+    try { arc = localStorage.getItem(ARCH_KEY); } catch (e) { }
+    var merged = richestState(raw, bak, arc);
+    if (merged) {
+      recoveredBackup = merged.recovered;
+      return adoptState(merged.state);
     }
     return adoptState({});
   }
@@ -1381,7 +1508,7 @@ window.__DATA__ = {"exams":[{"no":1,"name":"제1회","blocks":[{"label":"[1-2]",
   function curEx(n) { return S.exams[String(n == null ? S.examNo : n)]; }
   function snapObj() {
     S.exams[String(S.examNo)] = S.exam;
-    return { v: 2, examNo: S.examNo, exams: S.exams, vocab: S.vocab, grammar: S.grammar, wrong: S.wrong, drill: S.drill, ui: S.ui };
+    return { v: 2, examNo: S.examNo, exams: S.exams, vocab: S.vocab, grammar: S.grammar, wrong: S.wrong, drill: S.drill, ui: S.ui, clearedAt: S.clearedAt || null, intentionalAt: S.intentionalAt || null, grammarClearedAt: S.grammarClearedAt || null, archivedAt: S.archivedAt || null };
   }
   var saveT = null;
   function saveNow() { clearTimeout(saveT); return store(JSON.stringify(snapObj())); }
@@ -1847,7 +1974,7 @@ window.__DATA__ = {"exams":[{"no":1,"name":"제1회","blocks":[{"label":"[1-2]",
       out += '</div>' +
         '<div class="tiny muted" style="margin-top:8px">문제지 원문 그대로입니다. 숭실대는 정답을 공개하지 않으므로 정답·해설은 자체 교차 검수본이고, 채점 결과는 참고용입니다.</div>';
     }
-    return out + '</div>';
+    return out + restoreArchiveHTML() + '</div>';
   }
   function pkBtn(e) {
     var s = S.exams[String(e.no)] || examDefault(), sub;
@@ -1926,14 +2053,26 @@ window.__DATA__ = {"exams":[{"no":1,"name":"제1회","blocks":[{"label":"[1-2]",
   function examTargets() { return EXAM.targets || CFG.targets; }
   function answeredN() { return Object.keys(S.exam.answers).length; }
 
-  function startExam() {
+  function startExam(fresh) {
+    var redoAt = (fresh && examHasRecord(S.exam)) ? Date.now() : null;
     S.exam = examDefault();
+    if (redoAt) S.exam.redoAt = redoAt;
+    S.exams[String(S.examNo)] = S.exam;
     S.exam.status = 'running';
     S.exam.startedAt = Date.now();
     S.exam.endAt = Date.now() + S.exam.remaining;
     warn5 = warn1 = warnOver = false;
-    save(); showTab('exam');
+    if (fresh) { allowEmptySave = true; saveNow(); allowEmptySave = false; } else save();
+    showTab('exam');
     startTick(); unitEnter = Date.now();
+  }
+  /* 답안/결과가 있으면 상태와 무관하게 항상 확인하고, 이전 기록을 보관한 뒤 시작합니다. */
+  function startFreshConfirmed() {
+    if (examHasRecord(S.exam)) {
+      if (!confirm('지금까지의 답안과 결과를 지우고 처음부터 시작할까요? 이전 기록은 보관되어 복원할 수 있습니다.')) return;
+      archiveCurrent();
+    }
+    startExam(true);
   }
   function resumeExam() {
     flushUnit();
@@ -3344,7 +3483,9 @@ window.__DATA__ = {"exams":[{"no":1,"name":"제1회","blocks":[{"label":"[1-2]",
         if (!o || !o.state) throw new Error('format');
         if (o.app && o.app !== CFG.id) { toast('다른 학교 앱의 백업입니다', 2600); return; }
         if (!confirm('이 기기의 진도를 백업 파일 내용으로 바꿉니다. 계속할까요?')) return;
+        archiveCurrent();
         S = adoptState(o.state);
+        S.intentionalAt = Date.now();
         prepare(S.examNo); S.exam = S.exams[String(S.examNo)]; RETRY = null;
         allowEmptySave = true; saveNow(); allowEmptySave = false;
         showTab(curTab); toast('복원했습니다');
@@ -3385,10 +3526,24 @@ window.__DATA__ = {"exams":[{"no":1,"name":"제1회","blocks":[{"label":"[1-2]",
         break;
       }
       case 'pick-exam': pickExam(t.getAttribute('data-no'), t.getAttribute('data-open')); break;
-      case 'start': startExam(); break;
-      case 'start-fresh':
-        if (S.exam.status !== 'idle' && !confirm('지금까지의 답안과 결과를 지우고 처음부터 시작할까요?')) return;
-        startExam(); break;
+      case 'start':
+        if (examHasRecord(S.exam)) startFreshConfirmed(); else startExam(false);
+        break;
+      case 'start-fresh': startFreshConfirmed(); break;
+      case 'restore-archive': {
+        var cand = archivedExamCandidate();
+        if (cand && confirm('보관된 이전 기록으로 복원할까요? 현재 응시는 보관 기록으로 대체됩니다.')) {
+          stopTick();
+          S.exams[String(S.examNo)] = mergeState(examDefault(), cand);
+          S.exams[String(S.examNo)].redoAt = null;
+          S.exam = S.exams[String(S.examNo)];
+          RETRY = null;
+          saveNow();
+          showTab('exam');
+          toast('이전 기록을 복원했어요', 3000);
+        }
+        break;
+      }
       case 'resume': resumeExam(); break;
       case 'pause': pauseExam(); break;
       case 'go-home': showTab('home'); break;
@@ -3435,14 +3590,15 @@ window.__DATA__ = {"exams":[{"no":1,"name":"제1회","blocks":[{"label":"[1-2]",
       case 'gcards': GQ = null; renderGrammar(); break;
       case 'gexam': S.grammar.examOnly = !S.grammar.examOnly; save(); renderGrammar(); break;
       case 'gnext': GQ.i++; GQ.picked = null; renderGQuiz(); break;
-      case 'greset': if (confirm('O/X 기록을 지울까요?')) { S.grammar.res = {}; allowEmptySave = true; saveNow(); allowEmptySave = false; renderGrammar(); } break;
+      case 'greset': if (confirm('O/X 기록을 지울까요?')) { archiveCurrent(); S.grammar.res = {}; S.grammarClearedAt = Date.now(); allowEmptySave = true; saveNow(); allowEmptySave = false; renderGrammar(); } break;
       case 'export': exportJSON(); break;
       case 'import': $('#impFile').click(); break;
       case 'import-a': { var ia = $('#impFileA'); if (ia) ia.click(); break; }
       case 'wk-jump': openExamReview(Number(t.getAttribute('data-ex')), Number(t.getAttribute('data-q'))); break;
       case 'reset':
-        if (confirm('모든 진도(동형 5회·기출 4개년 답안, 오답 복습장, 드릴 기록, 어휘 상태, O/X 기록)를 지웁니다. 되돌릴 수 없습니다.')) {
-          S = adoptState({}); prepare(S.examNo); S.exam = S.exams[String(S.examNo)]; RETRY = null;
+        if (confirm('모든 진도(동형 5회·기출 4개년 답안, 오답 복습장, 드릴 기록, 어휘 상태, O/X 기록)를 지웁니다. 이전 기록은 보관되어 복원 버튼으로 되돌릴 수 있습니다.')) {
+          archiveCurrent();
+          S = adoptState({}); S.clearedAt = Date.now(); prepare(S.examNo); S.exam = S.exams[String(S.examNo)]; RETRY = null;
           allowEmptySave = true; saveNow(); allowEmptySave = false;
           showTab('home'); toast('초기화했습니다');
         }
