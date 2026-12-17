@@ -4082,6 +4082,53 @@ window.__DATA__ = {"exams":[{"no":1,"name":"제1회","blocks":[{"label":"[1-2]",
 
 </script>
 <script>if('serviceWorker' in navigator && location.protocol.indexOf('http')===0){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').then(function(r){r.update();}).catch(function(){});});}</script>
+<!-- layout-split patch 2026-12-17: 흰 배경·상단 최소화·태블릿 좌(지문)/우(문제) 분할·지문 확대 (CSS만, 데이터·채점·저장 무변경) -->
+<style id="layoutSplitStyle">
+/* 흰 배경 (기본 테마만 — 미색/다크 토글은 그대로 동작) */
+:root{--bg:#ffffff}
+html:not([data-theme]){background:#ffffff}
+body{background:var(--bg)}
+/* 상단 최소화 */
+.topbar .in{padding:5px 12px;gap:8px}
+.logo .badge{width:30px;height:30px;border-radius:9px;font-size:16px}
+.logo .t2{display:none}
+.tabs{padding:0 10px 5px}
+.tab{padding:6px 12px;font-size:13.5px}
+main{padding-top:10px}
+body.focus main{padding-top:6px}
+.examhead{margin:-6px -16px 0;padding:4px 10px;gap:6px}
+.clock b{font-size:19px}
+.clock .meta{display:none}
+.examhead .btn.sm{padding:4px 9px;font-size:12.5px;border-radius:9px}
+.examhead .chip{padding:3px 8px;font-size:12px}
+.examhead .themebtn{padding:4px 8px}
+.examhead .themebtn .tl{display:none}
+.examhead .pacebar{padding:2px 8px;font-size:11px}
+.qstrip{padding:4px 0 4px;gap:4px}
+.qb{width:30px;height:26px;font-size:11.5px;border-radius:7px}
+.inkbar{padding:3px 0 4px;margin-bottom:4px}
+.inkbtn{padding:4px 10px;font-size:12px}
+.inkbar .chip{padding:4px 9px;font-size:12px}
+.pp .ph{padding:4px 10px;font-size:12px}
+.exambody .qcol>.card{padding:8px 12px!important}
+.qcard{scroll-margin-top:110px;padding:12px 14px}
+.opt{padding:9px 11px}
+.exambar{padding-top:6px;padding-bottom:calc(6px + env(safe-area-inset-bottom))}
+/* 지문 크게 */
+.pp{background:#ffffff}
+html[data-theme] .pp{background:var(--card)}
+.pp .pb{font-size:calc(var(--f-passage) + 1.5px);line-height:1.9;padding:14px 16px}
+/* 태블릿/넓은 화면: 왼쪽 지문 · 오른쪽 문제·선택지, 화면 폭 꽉 사용 */
+@media(min-width:768px){
+  body.focus .wrap{max-width:1600px;padding:0 10px}
+  body.focus .examhead,body.focus .exambar{margin-left:-10px;margin-right:-10px}
+  .exambody.two{grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:10px;align-items:start}
+  .pp .pb{font-size:calc(var(--f-passage) + 2.5px);padding:16px 18px}
+}
+@media(min-width:1000px){
+  .exambody.two{grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr)}
+}
+</style>
 <!-- ink-fix patch 2026-12-16: stylus scroll block, click suppression, palm guard -->
 <style id="inkFixStyle">
 canvas.inkcv{touch-action:none}
